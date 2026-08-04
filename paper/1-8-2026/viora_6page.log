@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  2 AUG 2026 02:10
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  4 AUG 2026 18:59
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -862,47 +862,37 @@ LaTeX Font Info:    Trying to load font information for U+msb on input line 53.
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/amsfonts/umsb
 .fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
-)
-Underfull \hbox (badness 3568) in paragraph at lines 54--55
-[]\OT1/ptm/m/n/10 a re-pro-ducible of-fline/online ar-chi-tec-ture and lo-cal
- []
-
-
-Underfull \hbox (badness 3029) in paragraph at lines 57--58
-\OT1/ptm/m/n/10 No new source-separation or pitch-tracking net-work is
- []
-
-[2] [3]
+) [2] [3]
 Underfull \hbox (badness 1895) in paragraph at lines 195--196
 []|\OT1/ptm/m/n/7 Display text, syl-la-bles, bound-
  []
 
-
-Underfull \hbox (badness 10000) in paragraph at lines 228--229
+[4]
+Underfull \hbox (badness 10000) in paragraph at lines 230--231
 []|\OT1/ptm/m/n/7 Boundary MAE/median/P90;
  []
 
 
-Underfull \hbox (badness 7273) in paragraph at lines 228--229
+Underfull \hbox (badness 7273) in paragraph at lines 230--231
 \OT1/ptm/m/n/7 within 300/500 ms; skipped
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 229--230
+Underfull \hbox (badness 10000) in paragraph at lines 231--232
 []|\OT1/ptm/m/n/7 Pitch/time-shift mono-tonic-ity;
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 231--232
+Underfull \hbox (badness 10000) in paragraph at lines 233--234
 []|\OT1/ptm/m/n/7 Readability, per-ceived sync,
  []
 
-[4]
-Underfull \hbox (badness 10000) in paragraph at lines 275--275
+
+Underfull \hbox (badness 10000) in paragraph at lines 277--277
 []|\OT1/ptm/m/n/7 Thai
  []
 
-[5]
+[5] [6]
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -914,22 +904,34 @@ Before submitting the final camera ready copy, remember to:
  uses only Type 1 fonts and that every step in the generation
  process uses the appropriate paper size.
 
-[6] (./viora_6page.aux)
+[7
+
+] (./viora_6page.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
-Package rerunfilecheck Info: File `viora_6page.out' has not changed.
-(rerunfilecheck)             Checksum: 1239EE89FDF2779188A08357CB7A90B3;5376.
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+
+Package rerunfilecheck Warning: File `viora_6page.out' has changed.
+(rerunfilecheck)                Rerun to get outlines right
+(rerunfilecheck)                or use package `bookmark'.
+
+Package rerunfilecheck Info: Checksums for `viora_6page.out':
+(rerunfilecheck)             Before: 1239EE89FDF2779188A08357CB7A90B3;5376
+(rerunfilecheck)             After:  EECECA61863EC3A131E5E080DC46CA99;5510.
  ) 
 Here is how much of TeX's memory you used:
- 21807 strings out of 467525
- 413290 string characters out of 5408440
- 808551 words of memory out of 5000000
+ 21808 strings out of 467525
+ 413296 string characters out of 5408440
+ 810439 words of memory out of 5000000
  50305 multiletter control sequences out of 15000+600000
  668698 words of font info for 115 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 84i,10n,94p,1512b,800s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,10n,94p,1617b,800s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/am
 sfonts/cm/cmex10.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fo
 nts/type1/public/amsfonts/cm/cmmi10.pfb></opt/homebrew/Cellar/texlive/20260301/
@@ -944,10 +946,10 @@ lar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></opt/h
 omebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmr8a.p
 fb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/time
 s/utmri8a.pfb>
-Output written on viora_6page.pdf (6 pages, 169511 bytes).
+Output written on viora_6page.pdf (7 pages, 171003 bytes).
 PDF statistics:
- 273 PDF objects out of 1000 (max. 8388607)
- 240 compressed objects within 3 object streams
- 60 named destinations out of 1000 (max. 500000)
+ 280 PDF objects out of 1000 (max. 8388607)
+ 246 compressed objects within 3 object streams
+ 61 named destinations out of 1000 (max. 500000)
  245 words of extra memory for PDF output out of 10000 (max. 10000000)
 

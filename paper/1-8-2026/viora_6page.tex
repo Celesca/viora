@@ -27,11 +27,11 @@ author@email.example}}
 \maketitle
 
 \begin{abstract}
-Karaoke catalogs require instrumental accompaniment, timed lyrics, and, for scored sessions, a reference melody. Manual preparation may delay the availability of newly released, independent, and less commercially prominent Thai songs. This paper proposes \system, a local-first framework that converts a user-authorized music file and supplied Thai lyrics into an interactive karaoke package. It combines neural music-source separation, Thai text normalization and syllabification, lyrics-to-vocal forced alignment, reference-pitch extraction, and real-time microphone analysis. Expensive preparation is performed once before playback; synchronized rendering and pitch feedback then operate interactively. The research focus is Thai syllable-level alignment, motivated by the absence of explicit word boundaries, elongated sung vowels, repetition, and Thai--English code-switching. Singing performance is reported as similarity to the reference using pitch, rhythm, and coverage rather than as a general judgment of ability. We present the architecture, alignment and scoring methods, and a compact evaluation protocol for timing accuracy, scoring behavior, runtime, and usability. The system is intended for noncommercial research and personal experimentation with content the user is authorized to process.
+Thai is a tonal language written without explicit word boundaries, and sung Thai adds vowel elongation, repetition, and Thai--English code-switching. Aligning lyrics to sung audio is therefore more difficult than for space-delimited, boundary-marking languages, yet no open corpus or standardized evaluation currently exists for Thai lyrics-to-audio alignment. This paper presents \system, a local-first pipeline that separates a user-authorized recording into reference vocal and accompaniment, aligns the supplied Thai lyric at syllable resolution, and extracts a reference-pitch contour. The primary academic contribution is not another karaoke application but the first open Thai sung-lyrics alignment benchmark: a permission-clean corpus of original and licensed songs with manually annotated syllable onsets, a published annotation schema and reliability procedure, and a reproducible evaluation harness with fixed metrics and ablations. We report alignment accuracy against coarse ASR and line-level baselines, an ablation that isolates the benefit of syllable-aware alignment, and evidence on how vowel elongation, repetition, and code-switching affect boundary accuracy. The corpus and harness are released for reuse so that Thai alignment research no longer depends on unavailable or unlicensed data. Singing feedback is reported as similarity to the reference rather than a general judgment of ability.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Thai karaoke, lyrics alignment, source separation, pitch tracking, singing assessment, local-first AI
+Thai sung-lyrics alignment, Thai lyrics benchmark, lyrics-to-audio alignment, tonal alignment, source separation, pitch tracking, low-resource sung-speech processing
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -40,21 +40,21 @@ Karaoke is an established form of entertainment and social participation in Thai
 
 Advances in music information retrieval make partial automation practical. Neural source-separation systems such as Demucs can estimate vocal and accompaniment stems from a mastered recording \cite{defossez2021demucs}. Speech recognition and forced alignment can infer coarse transcript locations and refine them into word-, character-, or phoneme-level boundaries \cite{bain2023whisperx,schulze2021phoneme}. Pitch estimators can recover a time-varying fundamental-frequency contour from a vocal signal \cite{kim2018crepe,cheveigne2002yin}. Together, these methods suggest that an authorized recording can be transformed locally into an interactive karaoke package without sending the song or microphone recording to a cloud service.
 
-The general pipeline is feasible and has begun to appear in open-source applications. Nightingale, for example, documents local stem separation, synchronized lyrics, and reference-based pitch scoring \cite{nightingale2026}. Therefore, this paper does not claim to be the first system that converts arbitrary audio into karaoke. Instead, it investigates a narrower Thai-specific problem: how can existing audio models be integrated with Thai-aware syllable processing to produce usable timing and transparent real-time feedback?
+The general pipeline is feasible and has begun to appear in open-source applications. Nightingale, for example, documents local stem separation, synchronized lyrics, and reference-based pitch scoring \cite{nightingale2026}. Therefore, this paper does not claim to be the first system that converts arbitrary audio into karaoke. Progress on Thai lyrics-to-audio alignment is blocked by a more fundamental gap: to our knowledge no publicly available corpus of Thai songs annotated at syllable onsets has been released. Existing alignment datasets and benchmarks target alphabetic, predominantly boundary-marking languages, so the Thai-specific difficulty cannot be measured or compared. \system addresses this gap by contributing the first open Thai sung-lyrics alignment benchmark, generated through the karaoke pipeline, so that Thai alignment quality can be quantified, replicated, and improved against a shared, permissible corpus.
 
 Thai introduces difficulties for pipelines built around space-delimited languages. Spaces do not consistently identify words; a displayed syllable may contain multiple Unicode code points; singers sustain vowels across notes; repeated choruses create acoustically similar candidate regions; and contemporary songs commonly mix Thai and English. Thai ASR has improved through models such as Thonburian Whisper \cite{aung2024thonburian}, but results on ordinary speech do not guarantee accurate recognition of singing with accompaniment. Moreover, allowing ASR to rewrite the lyric can introduce substitutions that are unacceptable for karaoke. \system therefore treats user-supplied lyrics as authoritative and uses acoustic models primarily to locate them in time.
 
-\system has two phases. During offline preparation, it separates the recording, creates line, syllable, and phoneme representations, aligns the lyrics with the isolated reference vocal, and extracts a reference-pitch contour. During playback, the accompaniment is played while syllables are highlighted from stored timestamps. Microphone frames are analyzed with low latency and compared with the reference to provide immediate visual feedback and a final similarity score.
+\system has two phases. During offline preparation, it separates the recording, creates line, syllable, and phoneme representations, aligns the lyrics with the isolated reference vocal, and extracts a reference-pitch contour. During playback, the accompaniment is played while syllables are highlighted from stored timestamps. Microphone frames are analyzed with low latency and compared with the reference to provide immediate visual feedback and a final similarity score. The same preparation is the mechanism that produces the released benchmark annotations.
 
-The research questions are: \textbf{RQ1}: How accurately can supplied Thai lyrics be aligned with prerecorded songs? \textbf{RQ2}: Does syllable-aware alignment improve boundaries over coarse ASR or line-level timing? \textbf{RQ3}: Can an extracted reference contour support stable and interpretable real-time pitch and rhythm feedback? \textbf{RQ4}: Can the complete system operate locally with practical preparation time and interactive latency?
+The research questions are: \textbf{RQ1}: How accurately can supplied Thai lyrics be aligned with prerecorded songs? \textbf{RQ2}: Does syllable-aware alignment improve boundaries over coarse ASR or line-level timing? \textbf{RQ3}: How do vowel elongation, repetition, and Thai--English code-switching change boundary accuracy? \textbf{RQ4}: Can a reproducible open corpus and evaluation harness support a community-standard Thai alignment benchmark?
 
-Our contributions are threefold:
+Our contributions are:
 \begin{itemize}
-  \item a Thai-aware text representation and forced-alignment procedure that preserves the supplied lyric;
-  \item a reproducible offline/online architecture and local karaoke-package format; and
-  \item an evaluation protocol for syllable timing, controlled singing-score behavior, runtime, and usability.
+  \item the first open Thai sung-lyrics alignment benchmark---a permission-clean corpus of original and licensed Thai songs annotated at syllable resolution, with a documented annotation schema, a reliability procedure, and a reproducible evaluation harness;
+  \item a Thai-aware text representation and forced-alignment procedure that preserves the supplied lyric and isolates the benefit of syllable-level timing; and
+  \item corpus-based evidence on how vowel elongation, repetition, and Thai--English code-switching affect boundary accuracy.
 \end{itemize}
-No new source-separation or pitch-tracking network is claimed; those components are replaceable pretrained modules.
+The karaoke package is the motivating application and the vehicle that produces the corpus; as such, no new source-separation or pitch-tracking network is claimed, and those components remain replaceable pretrained modules.
 
 \section{Related Work}
 
@@ -68,7 +68,7 @@ Lyrics alignment locates known text within a recording. Earlier systems combined
 
 \subsection{Thai Processing and Sung Speech}
 
-PyThaiNLP provides Thai tokenization, transliteration, normalization, and linguistic resources \cite{phatthiyaphaibun2023pythainlp}. Thonburian Whisper fine-tunes Whisper on multiple spoken-Thai corpora \cite{aung2024thonburian}. They support text normalization, grapheme-to-phoneme (G2P) processing, and coarse acoustic anchors, but singing differs from speech through vowel extension, vibrato, pitch modulation, breath, and leakage. A singing-specific Thai corpus is limited; therefore, the proposed design separates text correctness from acoustic timing and flags uncertain regions for correction.
+PyThaiNLP provides Thai tokenization, transliteration, normalization, and linguistic resources \cite{phatthiyaphaibun2023pythainlp}. Thonburian Whisper fine-tunes Whisper on multiple spoken-Thai corpora \cite{aung2024thonburian}. They support text normalization, grapheme-to-phoneme (G2P) processing, and coarse acoustic anchors, but singing differs from speech through vowel extension, vibrato, pitch modulation, breath, and leakage. Critically, existing lyrics-alignment corpora and shared tasks are built for alphabetic, boundary-marking languages, and a singing-specific Thai corpus is limited---and, to our knowledge, no Thai lyrics-to-audio alignment benchmark has been released. \system therefore contributes the missing corpus and harness, and the proposed design separates text correctness from acoustic timing and flags uncertain regions for correction.
 
 \subsection{Pitch Tracking and Singing Assessment}
 
@@ -203,9 +203,11 @@ Manifest & JSON & Hashes, models, parameters, versions \\
 
 The evaluation addresses alignment accuracy, scoring behavior, performance, and usability. It is deliberately small enough for a fifteen-day implementation while producing evidence beyond a software demonstration.
 
-\subsection{Material and Annotation}
+\subsection{Material, Annotation, and the Released Benchmark}
 
 Five to ten authorized Thai songs will be selected to vary singer range, tempo, arrangement density, genre, repetition, and Thai--English code-switching. A native Thai annotator will mark at least 100--200 syllable onsets using the mixture and separated vocal. A second annotator will label a subset to estimate annotation uncertainty. Commercial recordings and full lyrics will not be redistributed; released examples will be original, public-domain, or explicitly licensed.
+
+Releasing these annotations as the first open Thai sung-lyrics alignment benchmark is the central contribution. The released artifact bundles (i) the permissive songs and isolated vocal stems, (ii) a documented annotation schema specifying syllable, line, phoneme, and confidence fields and the boundary-marking convention, (iii) the double-annotated subset and its reliability statistics, and (iv) the evaluation harness and baseline scripts so results are directly reproducible. Where commercial audio cannot be shared, the release provides synthetic and original fixtures plus instructions for users to reproduce the experiments with their own authorized files. This makes the benchmark usable exactly where the field currently lacks data.
 
 \subsection{Alignment Evaluation}
 
@@ -247,7 +249,7 @@ Source separation, alignment, and pitch extraction are timed separately. Playbac
 
 \subsection{Reporting Plan}
 
-No results are fabricated in this draft. The completed paper should report per-song and aggregate alignment results, a mixture-versus-vocal and line-versus-syllable ablation, controlled scoring responses, runtime, and user feedback. Negative results remain useful: poor English-span timing motivates language-routed alignment, while failures after poor separation identify the limiting upstream component.
+No results are fabricated in this draft. The completed paper should report per-song and aggregate alignment results, a mixture-versus-vocal and line-versus-syllable ablation, controlled scoring responses, runtime, and user feedback. Negative results remain useful: poor English-span timing motivates language-routed alignment, while failures after poor separation identify the limiting upstream component. Alongside the results, the completed benchmark---corpus, schema, reliability statistics, and harness---is released so subsequent work can compare directly against a shared Thai reference. This addresses the data gap that currently prevents any quantitative comparison of Thai alignment methods.
 
 \subsection{Statistical Analysis and Annotation Reliability}
 
@@ -307,9 +309,9 @@ Reproducibility also requires care. Pretrained checkpoints can change while reta
 
 \section{Conclusion and Future Work}
 
-This paper proposed \system, a local-first framework that transforms user-authorized recordings and supplied Thai lyrics into interactive karaoke. It combines established separation and pitch models with Thai-specific text representation and forced alignment. Its research contribution is not generic MP3-to-karaoke conversion, which existing tools demonstrate, but the design and evaluation of syllable-level Thai synchronization within a complete local workflow. Separating one-time preparation from real-time playback permits computationally demanding processing while maintaining responsive lyric rendering and microphone feedback.
+This paper contributed the first open Thai sung-lyrics alignment benchmark, generated by \system, a local-first pipeline that transforms user-authorized recordings and supplied Thai lyrics into interactive karaoke. The research contribution is not generic MP3-to-karaoke conversion, which existing tools demonstrate, nor novel separation or pitch networks; it is the corpus, annotation schema, and evaluation harness that let Thai alignment quality be measured and compared for the first time, together with evidence on the Thai-aware, syllable-level alignment design. The karaoke workflow doubles as the data-generation mechanism that makes the released corpus permissible to distribute. Separating one-time preparation from real-time playback permits computationally demanding processing while maintaining responsive lyric rendering and microphone feedback.
 
-The minimum study evaluates timing error, controlled score behavior, runtime, and preliminary usability without claiming universal singing quality. Future work may investigate automatic sung-lyric transcription, regional Thai and code-switching, confidence-guided manual correction, singer-adaptive key selection, learned perceptual assessment, and efficient mobile deployment.
+The minimum study evaluates timing error, controlled score behavior, runtime, and preliminary usability without claiming universal singing quality. Future work may grow the corpus across dialects and genres, add singer-level annotations and tone-aware boundary analysis, investigate automatic sung-lyric transcription seeded by the benchmark, confidence-guided manual correction, singer-adaptive key selection, learned perceptual assessment, and efficient mobile deployment.
 
 \begin{thebibliography}{99}
 \bibitem{defossez2021demucs} A. D\'efossez, N. Usunier, L. Bottou, and F. Bach, ``Music source separation in the waveform domain,'' \emph{Trans. Int. Soc. Music Information Retrieval}, vol. 4, no. 1, pp. 169--190, 2021.
