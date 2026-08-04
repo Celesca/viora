@@ -17,6 +17,7 @@ class Settings:
     data_dir: Path
     ffmpeg_binary: str = "ffmpeg"
     ffprobe_binary: str = "ffprobe"
+    cors_origins: tuple[str, ...] = ("http://127.0.0.1:3000", "http://localhost:3000")
     separator: str = "stub"
     aligner: str = "stub"
     pitch_extractor: str = "stub"
@@ -34,6 +35,14 @@ class Settings:
             data_dir=base,
             ffmpeg_binary=os.getenv("VIORA_FFMPEG", "ffmpeg"),
             ffprobe_binary=os.getenv("VIORA_FFPROBE", "ffprobe"),
+            cors_origins=tuple(
+                origin.strip()
+                for origin in os.getenv(
+                    "VIORA_CORS_ORIGINS",
+                    "http://127.0.0.1:3000,http://localhost:3000",
+                ).split(",")
+                if origin.strip()
+            ),
             separator=os.getenv("VIORA_SEPARATOR", "stub").strip().lower(),
             aligner=os.getenv("VIORA_ALIGNER", "stub").strip().lower(),
             pitch_extractor=os.getenv("VIORA_PITCH_EXTRACTOR", "stub").strip().lower(),
