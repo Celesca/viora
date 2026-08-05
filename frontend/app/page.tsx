@@ -13,9 +13,11 @@ export default function Home() {
           VIORA<span className="accent">.</span>
         </h1>
         <p>
-          Upload an authorized Thai song and lyrics to prepare a local karaoke
-          package.
+          Upload an authorized Thai song and lyrics to prepare a local karaoke package.
         </p>
+        <a className="nav-link" href="/annotate">
+          Benchmark annotator →
+        </a>
       </header>
       <div className="grid">
         <UploadForm onCreated={() => setRefreshKey((k) => k + 1)} />

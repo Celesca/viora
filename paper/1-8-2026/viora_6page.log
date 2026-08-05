@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  4 AUG 2026 21:53
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  5 AUG 2026 11:04
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -843,9 +843,37 @@ Package hyperref Info: Link coloring OFF on input line 26.
 \@outlinefile=\write4
 \openout4 = `viora_6page.out'.
 
- [1{/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/map/pdftex/upd
-map/pdftex.map}{/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/en
-c/dvips/base/8r.enc}
+
+
+LaTeX Warning: Citation `defossez2021demucs' on page 1 undefined on input line 
+41.
+
+
+LaTeX Warning: Citation `bain2023whisperx' on page 1 undefined on input line 41
+.
+
+
+LaTeX Warning: Citation `schulze2021phoneme' on page 1 undefined on input line 
+41.
+
+
+LaTeX Warning: Citation `kim2018crepe' on page 1 undefined on input line 41.
+
+
+LaTeX Warning: Citation `cheveigne2002yin' on page 1 undefined on input line 41
+.
+
+
+LaTeX Warning: Citation `nightingale2026' on page 1 undefined on input line 43.
+
+
+
+LaTeX Warning: Citation `aung2024thonburian' on page 1 undefined on input line 
+45.
+
+[1{/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/map/pdftex/updm
+ap/pdftex.map}{/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/enc
+/dvips/base/8r.enc}
 
 
 ]
@@ -863,6 +891,53 @@ LaTeX Font Info:    Trying to load font information for U+msb on input line 53.
 .fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
+
+LaTeX Warning: Citation `defossez2021demucs' on page 2 undefined on input line 
+63.
+
+
+LaTeX Warning: Citation `wang2020alignment' on page 2 undefined on input line 6
+7.
+
+
+LaTeX Warning: Citation `schulze2021phoneme' on page 2 undefined on input line 
+67.
+
+
+LaTeX Warning: Citation `bain2023whisperx' on page 2 undefined on input line 67
+.
+
+
+LaTeX Warning: Citation `phatthiyaphaibun2023pythainlp' on page 2 undefined on 
+input line 71.
+
+
+LaTeX Warning: Citation `aung2024thonburian' on page 2 undefined on input line 
+71.
+
+
+LaTeX Warning: Citation `kim2018crepe' on page 2 undefined on input line 75.
+
+
+LaTeX Warning: Citation `cheveigne2002yin' on page 2 undefined on input line 75
+.
+
+
+LaTeX Warning: Citation `muller2007dtw' on page 2 undefined on input line 75.
+
+
+LaTeX Warning: Citation `molina2012singing' on page 2 undefined on input line 7
+5.
+
+
+LaTeX Warning: Citation `larrouy2013accuracy' on page 2 undefined on input line
+ 75.
+
+
+LaTeX Warning: Citation `defossez2021demucs' on page 2 undefined on input line 
+129.
+
+
 Underfull \hbox (badness 10000) in paragraph at lines 129--129
 []|\OT1/ptm/m/n/7 Demucs
  []
@@ -873,9 +948,17 @@ Underfull \hbox (badness 10000) in paragraph at lines 129--129
  []
 
 
+LaTeX Warning: Citation `cheveigne2002yin' on page 2 undefined on input line 13
+0.
+
+
 Underfull \hbox (badness 2980) in paragraph at lines 130--130
 []|\OT1/ptm/m/n/7 pYIN (li-brosa)
  []
+
+
+LaTeX Warning: Citation `phatthiyaphaibun2023pythainlp' on page 2 undefined on 
+input line 131.
 
 
 Underfull \hbox (badness 1484) in paragraph at lines 131--132
@@ -883,9 +966,17 @@ Underfull \hbox (badness 1484) in paragraph at lines 131--132
  []
 
 
+LaTeX Warning: Citation `aung2024thonburian' on page 2 undefined on input line 
+132.
+
+
 Underfull \hbox (badness 10000) in paragraph at lines 132--132
 []|\OT1/ptm/m/n/7 Thonburian
  []
+
+
+LaTeX Warning: Citation `bain2023whisperx' on page 2 undefined on input line 13
+3.
 
 
 Underfull \hbox (badness 10000) in paragraph at lines 133--134
@@ -918,9 +1009,16 @@ Underfull \hbox (badness 10000) in paragraph at lines 256--257
  []
 
 
+LaTeX Warning: Reference `tab:ablations' on page 5 undefined on input line 285.
+
+
+
 Underfull \hbox (badness 10000) in paragraph at lines 300--300
 []|\OT1/ptm/m/n/7 Thai
  []
+
+
+LaTeX Warning: Reference `tab:runtimep' on page 5 undefined on input line 307.
 
 [5]
 LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 3
@@ -929,7 +1027,11 @@ LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 3
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/psnfss/ot1pcr
 .fd
 File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
-) [6]
+)
+
+LaTeX Warning: Citation `boiCopyright' on page 6 undefined on input line 337.
+
+[6]
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -946,15 +1048,28 @@ Before submitting the final camera ready copy, remember to:
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
-Package rerunfilecheck Info: File `viora_6page.out' has not changed.
-(rerunfilecheck)             Checksum: 7A4F9F8F596F24CBAC55DCC7095E8932;5849.
+
+
+LaTeX Warning: There were undefined references.
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+
+Package rerunfilecheck Warning: File `viora_6page.out' has changed.
+(rerunfilecheck)                Rerun to get outlines right
+(rerunfilecheck)                or use package `bookmark'.
+
+Package rerunfilecheck Info: Checksums for `viora_6page.out':
+(rerunfilecheck)             Before: F6964CBB80DE5D08996941A68C41BF0D;4712
+(rerunfilecheck)             After:  7A4F9F8F596F24CBAC55DCC7095E8932;5849.
  ) 
 Here is how much of TeX's memory you used:
- 21854 strings out of 467525
- 413999 string characters out of 5408440
- 813593 words of memory out of 5000000
- 50342 multiletter control sequences out of 15000+600000
- 669213 words of font info for 117 fonts, out of 8000000 for 9000
+ 21849 strings out of 467525
+ 413923 string characters out of 5408440
+ 812135 words of memory out of 5000000
+ 50336 multiletter control sequences out of 15000+600000
+ 670320 words of font info for 118 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  84i,10n,94p,1617b,800s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/am
@@ -972,10 +1087,10 @@ homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmbi8a
 .pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/ti
 mes/utmr8a.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/ty
 pe1/urw/times/utmri8a.pfb>
-Output written on viora_6page.pdf (7 pages, 183457 bytes).
+Output written on viora_6page.pdf (7 pages, 183763 bytes).
 PDF statistics:
- 302 PDF objects out of 1000 (max. 8388607)
- 266 compressed objects within 3 object streams
+ 258 PDF objects out of 1000 (max. 8388607)
+ 222 compressed objects within 3 object streams
  65 named destinations out of 1000 (max. 500000)
- 261 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 213 words of extra memory for PDF output out of 10000 (max. 10000000)
 
