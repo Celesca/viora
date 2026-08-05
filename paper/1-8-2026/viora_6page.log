@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  4 AUG 2026 19:37
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  4 AUG 2026 21:53
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -863,10 +863,6 @@ LaTeX Font Info:    Trying to load font information for U+msb on input line 53.
 .fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-
-LaTeX Warning: Reference `tab:models' on page 2 undefined on input line 117.
-
-
 Underfull \hbox (badness 10000) in paragraph at lines 129--129
 []|\OT1/ptm/m/n/7 Demucs
  []
@@ -926,10 +922,14 @@ Underfull \hbox (badness 10000) in paragraph at lines 300--300
 []|\OT1/ptm/m/n/7 Thai
  []
 
+[5]
+LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 3
+29.
 
-LaTeX Warning: Reference `tab:runtimep' on page 5 undefined on input line 307.
-
-[5] [6]
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/psnfss/ot1pcr
+.fd
+File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
+) [6]
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -946,28 +946,15 @@ Before submitting the final camera ready copy, remember to:
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
-
-
-LaTeX Warning: There were undefined references.
-
-
-LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
-
-
-Package rerunfilecheck Warning: File `viora_6page.out' has changed.
-(rerunfilecheck)                Rerun to get outlines right
-(rerunfilecheck)                or use package `bookmark'.
-
-Package rerunfilecheck Info: Checksums for `viora_6page.out':
-(rerunfilecheck)             Before: EECECA61863EC3A131E5E080DC46CA99;5510
-(rerunfilecheck)             After:  7A4F9F8F596F24CBAC55DCC7095E8932;5849.
+Package rerunfilecheck Info: File `viora_6page.out' has not changed.
+(rerunfilecheck)             Checksum: 7A4F9F8F596F24CBAC55DCC7095E8932;5849.
  ) 
 Here is how much of TeX's memory you used:
- 21814 strings out of 467525
- 413365 string characters out of 5408440
- 813465 words of memory out of 5000000
- 50307 multiletter control sequences out of 15000+600000
- 668698 words of font info for 115 fonts, out of 8000000 for 9000
+ 21854 strings out of 467525
+ 413999 string characters out of 5408440
+ 813593 words of memory out of 5000000
+ 50342 multiletter control sequences out of 15000+600000
+ 669213 words of font info for 117 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  84i,10n,94p,1617b,800s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/am
@@ -979,15 +966,16 @@ pt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/amsfont
 s/cm/cmr7.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/typ
 e1/public/amsfonts/cm/cmsy10.pfb></opt/homebrew/Cellar/texlive/20260301/share/t
 exmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></opt/homebrew/Cellar/texliv
-e/20260301/share/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></opt/homebrew/Cel
-lar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></opt/h
-omebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmr8a.p
-fb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/time
-s/utmri8a.pfb>
-Output written on viora_6page.pdf (7 pages, 174846 bytes).
+e/20260301/share/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></opt/homebrew/C
+ellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></opt/
+homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/times/utmbi8a
+.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/ti
+mes/utmr8a.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/ty
+pe1/urw/times/utmri8a.pfb>
+Output written on viora_6page.pdf (7 pages, 183457 bytes).
 PDF statistics:
- 289 PDF objects out of 1000 (max. 8388607)
- 255 compressed objects within 3 object streams
+ 302 PDF objects out of 1000 (max. 8388607)
+ 266 compressed objects within 3 object streams
  65 named destinations out of 1000 (max. 500000)
- 245 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 261 words of extra memory for PDF output out of 10000 (max. 10000000)
 
