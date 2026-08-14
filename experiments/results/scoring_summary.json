@@ -1,0 +1,93 @@
+{
+  "frames": 500,
+  "frame_hop_seconds": 0.02,
+  "duration_seconds": 10.0,
+  "tolerance_cents": 100.0,
+  "maximum_time_delta_seconds": 0.04,
+  "results": [
+    {
+      "condition": "reference",
+      "pitch": 100.0,
+      "rhythm": 100.0,
+      "coverage": 100.0,
+      "overall": 100.0,
+      "jointly_voiced_frames": 300,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 0.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "pitch_100_cents",
+      "pitch": 36.79,
+      "rhythm": 100.0,
+      "coverage": 100.0,
+      "overall": 62.07,
+      "jointly_voiced_frames": 300,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 100.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "pitch_200_cents",
+      "pitch": 13.53,
+      "rhythm": 100.0,
+      "coverage": 100.0,
+      "overall": 48.12,
+      "jointly_voiced_frames": 300,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 200.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "delay_200_ms",
+      "pitch": 100.0,
+      "rhythm": 83.53,
+      "coverage": 83.67,
+      "overall": 93.43,
+      "jointly_voiced_frames": 251,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 0.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "delay_500_ms",
+      "pitch": 100.0,
+      "rhythm": 58.8,
+      "coverage": 59.0,
+      "overall": 83.55,
+      "jointly_voiced_frames": 177,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 0.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "coverage_75_percent",
+      "pitch": 100.0,
+      "rhythm": 85.71,
+      "coverage": 75.0,
+      "overall": 92.68,
+      "jointly_voiced_frames": 225,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 0.0,
+      "label": "reference_similarity"
+    },
+    {
+      "condition": "coverage_50_percent",
+      "pitch": 100.0,
+      "rhythm": 66.67,
+      "coverage": 50.0,
+      "overall": 84.17,
+      "jointly_voiced_frames": 150,
+      "expected_voiced_frames": 300,
+      "analyzed_reference_frames": 500,
+      "mean_absolute_cents_error": 0.0,
+      "label": "reference_similarity"
+    }
+  ]
+}

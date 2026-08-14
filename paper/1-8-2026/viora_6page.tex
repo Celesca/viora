@@ -1,22 +1,18 @@
 \documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
 
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage{array}
-\usepackage{tabularx}
 \usepackage{graphicx}
-\usepackage{xcolor}
 \usepackage{url}
 \usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit}
+\usetikzlibrary{arrows.meta,positioning}
 
 \newcommand{\system}{\textsc{Viora}\xspace}
 
-\title{VIORA: A Local-First AI Framework for On-Demand Thai Karaoke Generation, Syllable-Level Lyric Synchronization, and Real-Time Singing Assessment}
+\title{VIORA: A Local-First AI Pipeline for Thai Karaoke Generation and Reference-Based Singing Feedback}
 
 \author{\IEEEauthorblockN{Author Name}
 \IEEEauthorblockA{Department and University\\
@@ -27,7 +23,7 @@ author@email.example}}
 \maketitle
 
 \begin{abstract}
-Karaoke catalogs require instrumental accompaniment, timed lyrics, and, for scored sessions, a reference melody. Manual preparation may delay the availability of newly released, independent, and less commercially prominent Thai songs. This paper proposes \system, a local-first framework that converts a user-authorized music file and supplied Thai lyrics into an interactive karaoke package. It combines neural music-source separation, Thai text normalization and syllabification, lyrics-to-vocal forced alignment, reference-pitch extraction, and real-time microphone analysis. Expensive preparation is performed once before playback; synchronized rendering and pitch feedback then operate interactively. The research focus is Thai syllable-level alignment, motivated by the absence of explicit word boundaries, elongated sung vowels, repetition, and Thai--English code-switching. Singing performance is reported as similarity to the reference using pitch, rhythm, and coverage rather than as a general judgment of ability. We present the architecture, alignment and scoring methods, and a compact evaluation protocol for timing accuracy, scoring behavior, runtime, and usability. The system is intended for noncommercial research and personal experimentation with content the user is authorized to process.
+Preparing karaoke requires an accompaniment, timed lyrics, and a reference melody. These assets are often unavailable for recent or less commercially prominent Thai songs, while cloud processing raises privacy and rights-management concerns. This paper presents \system, a local-first FastAPI pipeline that transforms a user-authorized recording and supplied lyrics into a reproducible karaoke package. The implementation combines Demucs source separation, Thai Unicode normalization and syllabification, monotonic lyrics anchoring, pYIN pitch extraction, and transparent reference-similarity scoring. We evaluate the implemented components on 15 Thai songs totaling 68.22 minutes. The corpus contains 647 lyric lines and 12,541 lyric units, including Thai--English code switching. On an Apple M5 CPU, median real-time factors (RTFs) were 0.0023 for FFmpeg decoding, 0.4264 for Demucs, and 0.3399 for pYIN; the three stages together required 0.768 times the corpus duration. Controlled tests behaved monotonically: overall similarity decreased from 100.00 for an unchanged contour to 62.07 and 48.12 after 100- and 200-cent shifts; 200- and 500-ms delays reduced rhythm similarity to 83.53 and 58.80. Because the supplied files contain lyrics but no human timestamps, we do not claim lyric-boundary accuracy. Instead, this feasibility study separates verified system results from the still-required manual alignment evaluation and provides reproducible scripts for both.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -36,280 +32,329 @@ Thai karaoke, lyrics alignment, source separation, pitch tracking, singing asses
 
 \section{Introduction}
 
-Karaoke is an established form of entertainment and social participation in Thailand, appearing in homes, entertainment venues, community activities, and informal gatherings. A karaoke item is not merely an audio recording: it normally requires an instrumental or reduced-vocal mix, correctly transcribed lyrics, timing information for highlighting, and, in scored systems, a melody against which a participant can be compared. These assets are commonly produced through a combination of studio access, manual editing, catalog curation, and rights clearance. Consequently, newly released, independent, regional, or less commercially prominent Thai songs may not be karaoke-ready when users wish to sing them.
+Karaoke is a familiar form of entertainment and social participation in Thailand. A karaoke item is more than an audio recording: it requires a reduced-vocal or instrumental mix, correct lyrics, timing information for highlighting, and sometimes a melody against which a singer can be compared. Producing these assets manually can delay support for new, independent, regional, and less prominent songs. A local tool cannot remove copyright obligations, but it can let an authorized user prepare a song without uploading the recording, lyrics, stems, or microphone audio to a remote service.
 
-Advances in music information retrieval make partial automation practical. Neural source-separation systems such as Demucs can estimate vocal and accompaniment stems from a mastered recording \cite{defossez2021demucs}. Speech recognition and forced alignment can infer coarse transcript locations and refine them into word-, character-, or phoneme-level boundaries \cite{bain2023whisperx,schulze2021phoneme}. Pitch estimators can recover a time-varying fundamental-frequency contour from a vocal signal \cite{kim2018crepe,cheveigne2002yin}. Together, these methods suggest that an authorized recording can be transformed locally into an interactive karaoke package without sending the song or microphone recording to a cloud service.
+Existing music-information-retrieval components make such a pipeline technically plausible. Demucs estimates vocal and accompaniment sources from a mastered recording \cite{defossez2021demucs}. ASR and forced-alignment systems provide coarse transcript anchors and finer label timing \cite{bain2023whisperx,schulze2021phoneme}. Pitch estimators recover a time-varying fundamental-frequency contour \cite{kim2018crepe,cheveigne2002yin}. The engineering question is therefore not whether each component exists independently, but whether they can be joined into a usable, reproducible Thai workflow with honest failure reporting.
 
-The general pipeline is feasible and has begun to appear in open-source applications. Nightingale, for example, documents local stem separation, synchronized lyrics, and reference-based pitch scoring \cite{nightingale2026}. Therefore, this paper does not claim to be the first system that converts arbitrary audio into karaoke. Instead, it investigates a narrower Thai-specific problem: how can existing audio models be integrated with Thai-aware syllable processing to produce usable timing and transparent real-time feedback?
+Thai complicates lyric timing. Spaces do not consistently mark word boundaries, a visible syllable may contain several Unicode code points, vowels may be sustained across multiple notes, repeated choruses create ambiguous acoustic regions, and modern lyrics often mix Thai and English. An ordinary Thai ASR model may transcribe speech effectively but still produce coarse or incorrect timing for singing. \system consequently treats the supplied lyric as authoritative: acoustic models may locate the text in time, but they do not rewrite it.
 
-Thai introduces difficulties for pipelines built around space-delimited languages. Spaces do not consistently identify words; a displayed syllable may contain multiple Unicode code points; singers sustain vowels across notes; repeated choruses create acoustically similar candidate regions; and contemporary songs commonly mix Thai and English. Thai ASR has improved through models such as Thonburian Whisper \cite{aung2024thonburian}, but results on ordinary speech do not guarantee accurate recognition of singing with accompaniment. Moreover, allowing ASR to rewrite the lyric can introduce substitutions that are unacceptable for karaoke. \system therefore treats user-supplied lyrics as authoritative and uses acoustic models primarily to locate them in time.
-
-\system has two phases. During offline preparation, it separates the recording, creates line, syllable, and phoneme representations, aligns the lyrics with the isolated reference vocal, and extracts a reference-pitch contour. During playback, the accompaniment is played while syllables are highlighted from stored timestamps. Microphone frames are analyzed with low latency and compared with the reference to provide immediate visual feedback and a final similarity score.
-
-The research questions are: \textbf{RQ1}: How accurately can supplied Thai lyrics be aligned with prerecorded songs? \textbf{RQ2}: Does syllable-aware alignment improve boundaries over coarse ASR or line-level timing? \textbf{RQ3}: Can an extracted reference contour support stable and interpretable real-time pitch and rhythm feedback? \textbf{RQ4}: Can the complete system operate locally with practical preparation time and interactive latency?
-
-Our contributions are threefold:
+This work asks three questions. \textbf{RQ1}: Can the complete preparation stack process a small, varied Thai-song collection locally at practical speed? \textbf{RQ2}: Does the proposed score respond predictably to controlled pitch, delay, and coverage errors? \textbf{RQ3}: What evidence is still required before claiming accurate Thai syllable synchronization? The contributions are:
 \begin{itemize}
-  \item a Thai-aware text representation and forced-alignment procedure that preserves the supplied lyric;
-  \item a reproducible offline/online architecture and local karaoke-package format; and
-  \item an evaluation protocol for syllable timing, controlled singing-score behavior, runtime, and usability.
+  \item an executable local FastAPI architecture with replaceable separation, alignment, and pitch adapters;
+  \item a 15-song feasibility experiment reporting corpus coverage, stage runtime, reference-pitch availability, and controlled scoring behavior; and
+  \item a reproducible evaluation boundary that explicitly withholds alignment-accuracy claims until human syllable timestamps are available.
 \end{itemize}
-No new source-separation or pitch-tracking network is claimed; those components are replaceable pretrained modules.
+The work does not claim a new separation or pitch network, and the song collection is an authorized local evaluation set rather than a distributable public benchmark.
 
 \section{Related Work}
 
-\subsection{Music Source Separation}
+\subsection{Source Separation and Karaoke Preparation}
 
-Music source separation estimates individual sources from a mixture. Demucs performs separation in the waveform domain, while later hybrid variants combine waveform and spectrogram representations \cite{defossez2021demucs}. For karaoke, a two-stem configuration provides an accompaniment and a reference-vocal estimate. Separation remains imperfect with backing vocals, dense arrangements, reverberation, and distorted instruments. \system treats it as an upstream dependency and evaluates end-user quality without claiming separation improvement.
+Waveform-domain Demucs and its hybrid variants separate a mixture into estimated sources \cite{defossez2021demucs}. A two-stem vocal/no-vocal configuration is attractive for karaoke because the no-vocal stem supports playback and the vocal stem supplies evidence for lyrics and melody. Separation artifacts remain likely with backing vocals, reverberation, distorted instruments, and dense arrangements. \system therefore records the selected model and exposes stems for review rather than treating separation as ground truth.
 
-\subsection{Lyrics-to-Audio Alignment}
+\subsection{Lyrics Alignment and Thai Text}
 
-Lyrics alignment locates known text within a recording. Earlier systems combined singing detection, phonetic models, and musical structure; recent approaches employ Connectionist Temporal Classification (CTC), monotonic attention, and multilingual acoustic representations \cite{wang2020alignment,schulze2021phoneme}. WhisperX illustrates a practical two-stage design: ASR generates coarse segments and a language-specific CTC model refines boundaries \cite{bain2023whisperx}. Its performance depends on model coverage and normalization. \system adopts this coarse-to-fine principle but aligns Thai syllables and does not replace the supplied lyric with an ASR hypothesis.
+Lyrics-to-audio alignment constrains a known label sequence to an acoustic timeline. Earlier and recent systems combine singing detection, phonetic labels, CTC, and monotonic search \cite{wang2020alignment,schulze2021phoneme}. WhisperX demonstrates a practical coarse-to-fine approach in which ASR segments are refined using a language-specific alignment model \cite{bain2023whisperx}. Its fine timing depends on acoustic-model and language coverage.
 
-\subsection{Thai Processing and Sung Speech}
-
-PyThaiNLP provides Thai tokenization, transliteration, normalization, and linguistic resources \cite{phatthiyaphaibun2023pythainlp}. Thonburian Whisper fine-tunes Whisper on multiple spoken-Thai corpora \cite{aung2024thonburian}. They support text normalization, grapheme-to-phoneme (G2P) processing, and coarse acoustic anchors, but singing differs from speech through vowel extension, vibrato, pitch modulation, breath, and leakage. A singing-specific Thai corpus is limited; therefore, the proposed design separates text correctness from acoustic timing and flags uncertain regions for correction.
+PyThaiNLP supplies normalization and tokenization resources for Thai \cite{phatthiyaphaibun2023pythainlp}, while Thonburian Whisper improves Thai speech recognition \cite{aung2024thonburian}. Sung speech differs from ordinary speech through vibrato, vowel extension, accompaniment leakage, and artistic pronunciation. For karaoke, an ASR substitution is also more damaging than a timing uncertainty because it changes the displayed lyric. These considerations motivate supplied-text preservation and confidence-guided correction.
 
 \subsection{Pitch Tracking and Singing Assessment}
 
-CREPE estimates monophonic pitch with a convolutional model \cite{kim2018crepe}; pYIN provides a lightweight probabilistic alternative derived from YIN \cite{cheveigne2002yin}. Singing assessment commonly compares pitch, timing, and coverage. Dynamic Time Warping (DTW) accommodates local timing differences \cite{muller2007dtw,molina2012singing}, while pitch-interval deviation has been shown to correspond with expert ratings of accuracy \cite{larrouy2013accuracy}. Because valid performances may differ in octave, key, ornamentation, or expression, \system reports similarity to one reference rather than artistic quality.
+CREPE estimates monophonic pitch with a convolutional model \cite{kim2018crepe}; pYIN is a lighter probabilistic extension of YIN \cite{cheveigne2002yin}. Singing-assessment methods often compare pitch, timing, and voiced coverage, sometimes using dynamic time warping to permit local tempo differences \cite{muller2007dtw,molina2012singing}. Since another octave, key, ornamentation, or interpretation may still be musical, \system reports similarity to one stored reference rather than artistic quality or talent.
 
-\section{VIORA Framework}
+\section{VIORA Design}
 
-\subsection{System Architecture}
+\subsection{Local-First Architecture}
 
-Fig.~\ref{fig:architecture} separates one-time preparation from the real-time karaoke session. The minimum input is a local MP3, WAV, FLAC, or M4A file and its correct lyrics. Optional metadata include title, artist, language tags, and section boundaries. The output package stores accompaniment and guide-vocal stems, line and syllable timings, the reference-pitch contour, processing parameters, and optional JSON/LRC exports.
+Fig.~\ref{fig:architecture} divides preparation from interactive use. The input is a local MP3, WAV, FLAC, M4A, AAC, OGG, or MP4 file, supplied lyrics, optional metadata, and an authorization confirmation. Preparation is a persistent staged job: validation and decoding, separation, lyric processing, alignment, pitch extraction, and packaging. Each stage writes status atomically so a failure is visible and incomplete output is not presented as valid. The package contains accompaniment and vocal stems, structured lyrics, aligned lyrics, a reference contour, hashes, adapter names, warnings, and a manifest.
 
 \begin{figure}[t]
 \centering
-\resizebox{0.96\columnwidth}{!}{%
+\resizebox{0.97\columnwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=3.6mm,
-  box/.style={draw,rounded corners,align=center,text width=38mm,minimum height=7mm,font=\scriptsize},
-  io/.style={draw,rounded corners,align=center,text width=38mm,minimum height=7mm,font=\scriptsize,fill=gray!8},
-  arr/.style={-{Latex[length=1.7mm]},thick}
+ node distance=3.5mm,
+ box/.style={draw,rounded corners,align=center,text width=39mm,minimum height=7mm,font=\scriptsize},
+ io/.style={box,fill=gray!10},
+ arr/.style={-{Latex[length=1.6mm]},thick}
 ]
 \node[io] (input) {Authorized audio + supplied Thai lyrics};
-\node[box,below=of input] (sep) {Source separation: accompaniment + reference vocal};
-\node[box,below=of sep] (align) {Thai normalization, syllabification, G2P + forced alignment};
-\node[box,below=of align] (pitch) {Reference F0 extraction, confidence filtering, note contour};
-\node[io,below=of pitch] (pack) {Local package: stems + timestamps + reference pitch};
-\node[box,below left=4mm and -6mm of pack] (play) {Playback + lyric highlighting};
-\node[box,below right=4mm and -6mm of pack] (mic) {Microphone + live pitch};
-\node[io,below=11mm of pack] (score) {Pitch/rhythm comparison + feedback + final score};
-\draw[arr] (input)--(sep);
-\draw[arr] (sep)--(align);
-\draw[arr] (align)--(pitch);
+\node[box,below=of input] (decode) {FFmpeg decode and validation};
+\node[box,below=of decode] (sep) {Demucs: vocal + accompaniment};
+\node[box,below=of sep] (text) {Thai normalization, syllabification, alignment};
+\node[box,below=of text] (pitch) {pYIN reference pitch and voicing};
+\node[io,below=of pitch] (pack) {Local package + manifest};
+\node[box,below left=4mm and -5mm of pack] (play) {Playback and lyric clock};
+\node[box,below right=4mm and -5mm of pack] (mic) {Microphone pitch frames};
+\node[io,below=11mm of pack] (score) {Pitch, rhythm, coverage similarity};
+\draw[arr] (input)--(decode);
+\draw[arr] (decode)--(sep);
+\draw[arr] (sep)--(text);
+\draw[arr] (text)--(pitch);
 \draw[arr] (pitch)--(pack);
 \draw[arr] (pack)--(play);
 \draw[arr] (pack)--(mic);
 \draw[arr] (play)--(score);
 \draw[arr] (mic)--(score);
 \end{tikzpicture}}
-\caption{\system{} overview. Preparation is performed once; highlighting and microphone feedback operate during playback.}
+\caption{\system architecture. Expensive analysis is performed once; playback uses stored local artifacts.}
 \label{fig:architecture}
 \end{figure}
 
-Audio is decoded to a fixed sample rate with FFmpeg and separated by a pretrained model. The accompaniment is used for playback; the vocal provides evidence for timing and reference melody. Loudness is controlled through stored playback gain rather than destructive normalization. Simple diagnostics identify clipping, low vocal activity, or probable leakage.
+The FastAPI service exposes job creation, progress, capability discovery, manifest retrieval, artifact download, and scoring. The default adapters are explicit development stubs so the API can be tested without model downloads. A package produced by a stub is marked degraded. Production settings select \texttt{demucs} separation, \texttt{whisperx} anchoring, and \texttt{pyin} pitch extraction.
 
-\subsection{Thai Text Representation}
-
-The system creates four parallel text layers: (1) display text preserving spelling and line breaks, (2) normalized text standardizing Unicode, punctuation, spacing, and selected numeric forms, (3) a syllable sequence used as the main highlighting unit, and (4) a phoneme sequence used when acoustic labels are compatible. Thai and non-Thai spans are tagged separately. Repeated choruses preserve section identity so that the global monotonic path cannot map every repetition to the same acoustic occurrence.
-
-The supplied lyric remains authoritative. ASR is used only to detect coarse vocal regions and propose line anchors. Similarity between normalized ASR fragments and lyric lines creates anchor candidates; low-confidence anchors are widened or sent to manual review. This preserves textual correctness while exploiting the acoustic model for timing.
-
-\subsection{Syllable-Aware Forced Alignment}
-
-Let $X=(x_1,\ldots,x_T)$ denote vocal acoustic frames and $Y=(y_1,\ldots,y_N)$ the normalized label sequence. A CTC model produces frame-level label probabilities, and alignment seeks a monotonic path
-\begin{equation}
-\pi^*=\arg\max_{\pi\in\mathcal{A}(Y)}\sum_{t=1}^{T}\log p(\pi_t\mid x_t),
-\end{equation}
-where $\mathcal{A}(Y)$ contains paths that collapse to $Y$. Character or phoneme intervals are aggregated into syllables, then into displayed lines. Boundaries with insufficient posterior mass, excessive duration, or conflict with a neighboring line are flagged instead of silently accepted.
-
-This hierarchy is useful for Thai karaoke. Character timing can be too fine for display, while word timing depends on a tokenizer and can group several musically distinct syllables. Syllables more closely match the units singers perceive and the units typically assigned to notes. The method nevertheless allows one syllable to span multiple notes and does not force a one-to-one note mapping.
-
-\subsection{Confidence-Guided Correction}
-
-Fully automatic timing is unlikely to be uniformly reliable on real popular music. \system therefore attaches a confidence value to each lyric unit instead of presenting every prediction as exact. Confidence combines normalized CTC path probability, boundary sharpness, agreement with coarse ASR anchors, and duration plausibility. Units below a configurable threshold are marked in the editor. The user can drag a line or syllable boundary while listening to the isolated vocal, split or merge a unit, and confirm the result. Adjusting a boundary constrains its neighbors so that timestamps remain monotonic.
-
-This human-in-the-loop design serves two purposes. First, it makes a useful application possible even when an upstream model fails on a short region. Second, accepted corrections can be stored separately from copyrighted audio as timing and confidence metadata. With appropriate permission, those annotations can support later Thai alignment research without distributing recordings or complete lyrics. The evaluation reports both fully automatic accuracy and the number of low-confidence regions requiring intervention.
-
-\subsection{Reference Melody Extraction}
-
-The separated vocal is converted into fundamental frequency $f_0(t)$ and voicing confidence. Frequency is represented as MIDI pitch
-\begin{equation}
-m(t)=69+12\log_2\left(\frac{f_0(t)}{440}\right).
-\end{equation}
-Low-confidence and unvoiced frames are removed. Median or confidence-weighted smoothing corrects short octave errors while retaining slides and vibrato. The continuous contour is stored for scoring; a note-like summary is generated for the display. If the user changes playback key, the same semitone offset is applied to the reference contour.
-
-\subsection{Real-Time Singing Assessment}
-
-Microphone audio is captured in short overlapping frames. A noise gate and voicing detector reject silence; a calibration step estimates device and acoustic-loop latency. Headphones are recommended to reduce accompaniment leakage. During playback, user pitch is compared with the reference in a narrow window around the current position. A constrained DTW pass can calculate the final score while preventing jumps between repeated sections.
-
-Pitch error in cents is
-\begin{equation}
-e_c(t)=100\left(m_{\mathrm{user}}(t)-m_{\mathrm{ref}}(t)\right),
-\end{equation}
-and a bounded frame score is
-\begin{equation}
-s_p(t)=\exp\left(-\frac{|e_c(t)|}{\sigma}\right),
-\end{equation}
-where $\sigma$ is a reported tolerance. Pitch score $P$ is the confidence-weighted mean over jointly voiced frames. Rhythm score $R$ measures phrase onset, offset, and voiced-region agreement. Coverage $C$ is the proportion of expected vocal time with confident user singing. An initial transparent aggregate is
-\begin{equation}
-S=100(0.60P+0.25R+0.15C).
-\end{equation}
-The weights are heuristic and must be fixed on development examples. The interface displays the three components so a single number does not conceal whether errors arose from pitch, timing, or missing phrases.
-
-\subsection{Implementation Boundaries}
-
-The minimum prototype accepts supplied lyrics and performs offline preparation before interactive playback. Fully automatic sung-lyric transcription is excluded because transcription errors make karaoke unusable and introduce substantial schedule risk. The application does not download audio or lyrics, bypass access controls, or create a shared song catalog. Each package records model versions, parameters, and file hashes for reproducibility.
-
-\subsection{Local Application and User Flow}
-
-The desktop workflow contains four views. In \emph{Import}, the user selects a local audio file, supplies lyrics, and confirms authorization. In \emph{Analyze}, the application displays progress for decoding, separation, alignment, and pitch extraction; each stage is cached independently so a failed alignment does not require repeating separation. In \emph{Review}, the user previews vocal and accompaniment stems, inspects low-confidence lyric regions, and adjusts boundaries. In \emph{Sing}, the application plays the accompaniment, optionally mixes a low-volume guide vocal, highlights the current syllable, displays reference and detected pitch, and reports component scores.
-
-The audio engine is the timing authority. Rather than advancing lyrics with independent timers, each render frame queries the playback clock and selects the active timestamp interval. This prevents cumulative drift during long songs, pause/resume, seeking, or tempo changes. Microphone timestamps use the same clock after calibration. If key or tempo is adjusted, the reference contour and lyric schedule are transformed with the playback parameters before comparison.
-
-Table~\ref{tab:package} defines the minimal reproducible package. Audio remains in separate local files while compact derived metadata uses UTF-8 JSON. The manifest stores software and model versions so later results can identify changes caused by model upgrades.
-
-\subsection{Robustness and Error Recovery}
-
-The pipeline is organized as restartable stages rather than a single opaque job. Decoding failure, unsupported codecs, insufficient disk space, and model-loading errors are reported before expensive processing begins. Every completed stage writes an atomic status entry to the manifest; incomplete temporary files are not treated as valid outputs. This permits users to replace lyrics or rerun alignment without repeating separation, and to change the scoring tolerance without reprocessing audio.
-
-Audio-specific failures receive actionable messages. If the vocal stem contains little confident voicing, the application offers mixture-based alignment and warns that pitch scoring may be unreliable. If coarse lyric anchors are non-monotonic, the system falls back to section-level search rather than accepting reordered lines. If alignment confidence is low across an entire song, the result opens directly in the review editor. Code-switched spans unsupported by the active Thai model can be routed to a compatible model or treated as wildcard units whose timing is interpolated between reliable Thai neighbors.
-
-Real-time processing uses bounded buffers so a slow visualization cannot block audio playback. When microphone analysis misses a deadline, the frame is marked unavailable rather than compared with stale pitch. The score excludes unavailable frames and reports the analyzed coverage. Pause, seek, tempo, and key changes reset the live comparison window while preserving the session history. These behaviors are important for reproducibility because otherwise hardware overload could appear as poor singing.
+Table~\ref{tab:package} defines the minimum package. Audio remains in separate files and derived metadata uses UTF-8 JSON. Every downloadable artifact has a byte count and SHA-256 digest. Adapter names and warnings are included in the manifest so a proportional development alignment cannot be mistaken for a production result. The service never fetches a song or lyric: import is an explicit local upload, bounded by a configurable size limit.
 
 \begin{table}[t]
-\caption{Local Karaoke Package}
+\caption{Generated Local Karaoke Package}
 \label{tab:package}
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}p{0.25\columnwidth}p{0.27\columnwidth}p{0.38\columnwidth}@{}}
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.18\columnwidth}p{0.43\columnwidth}@{}}
 \toprule
-Artifact & Format & Purpose \\
+Artifact & Format & Contents \\
 \midrule
-Accompaniment & WAV/FLAC & Karaoke playback \\
-Guide vocal & WAV/FLAC & Alignment, pitch, optional guide \\
-Lyrics timing & UTF-8 JSON/LRC & Display text, syllables, boundaries, confidence \\
-Reference contour & JSON/array & Time, MIDI pitch, voicing probability \\
-Manifest & JSON & Hashes, models, parameters, versions \\
+Accompaniment & WAV & Local karaoke playback \\
+Reference vocal & WAV & Alignment and melody evidence \\
+Lyrics & JSON & Display and normalized units \\
+Aligned lyrics & JSON & Line/unit time and confidence \\
+Reference pitch & JSON & Time, F0, MIDI, voicing \\
+Manifest & JSON & Hashes, adapters, warnings \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Experimental Design}
+\subsection{Robust Execution and Review Boundary}
 
-The evaluation addresses alignment accuracy, scoring behavior, performance, and usability. It is deliberately small enough for a fifteen-day implementation while producing evidence beyond a software demonstration.
+Validation occurs before expensive inference. FFprobe must identify an audio stream, FFmpeg must decode a positive duration, the lyric must contain a non-empty line, and authorization must be confirmed. Upload names are reduced to an approved extension and artifact paths are resolved inside a job directory. A failed handler marks its stage and job as failed with an actionable message. Jobs left queued or running across a server restart are marked failed rather than appearing permanently active.
 
-\subsection{Material and Annotation}
+Separation, alignment, and pitch estimation implement small adapter interfaces. This isolates model installation from job orchestration and permits controlled comparisons without changing the API. Capability discovery reports whether FFmpeg and selected Python model packages are installed and whether each adapter is a production or development path. The pipeline executes CPU-bound work outside the asynchronous event loop, while job state is persisted as atomically replaced JSON.
 
-Five to ten authorized Thai songs will be selected to vary singer range, tempo, arrangement density, genre, repetition, and Thai--English code-switching. A native Thai annotator will mark at least 100--200 syllable onsets using the mixture and separated vocal. A second annotator will label a subset to estimate annotation uncertainty. Commercial recordings and full lyrics will not be redistributed; released examples will be original, public-domain, or explicitly licensed.
+Human review is part of the validity boundary. A user may audition both stems, inspect low-confidence regions, and correct timing before singing. Corrections must remain monotonic and should be stored separately from source audio. The present backend generates reviewable JSON but does not yet implement the full boundary editor. Accordingly, automatically generated coarse timestamps are treated as candidates, not reference annotations.
 
-\subsection{Alignment Evaluation}
+\subsection{Thai Lyric Representation and Alignment}
 
-The proposed method will be compared with coarse timestamps from a Thai Whisper model and/or line-level alignment without syllable or phoneme processing. For ground-truth boundary $g_i$ and prediction $\hat{g}_i$, absolute error is
+Text processing preserves four ideas even when not every acoustic layer is available: original display lines; NFC-normalized text; lyric units for highlighting; and language tags for Thai and non-Thai spans. PyThaiNLP syllable tokenization is used when installed, with a deterministic Thai-character-cluster fallback. Empty lines are ignored but all non-empty display text is preserved.
+
+For coarse alignment, Thai ASR segments and supplied lyric lines are compared after normalization. A dynamic program assigns lines to ASR segments without reversing their order. Unreliable lines are interpolated, and units within an accepted line are duration-weighted. This is an engineering baseline, not the syllable-level forced aligner ultimately required. Given acoustic frames $X=(x_1,\ldots,x_T)$ and supplied labels $Y=(y_1,\ldots,y_N)$, the intended refinement searches the monotonic CTC paths
 \begin{equation}
-E_i=|\hat{g}_i-g_i|.
+\pi^*=\arg\max_{\pi\in\mathcal{A}(Y)}\sum_{t=1}^{T}\log p(\pi_t\mid x_t).
 \end{equation}
-We report mean, median, and 90th-percentile error; proportions within 300 and 500 ms; and counts of skipped or misordered units. When samples permit, results are separated by code-switching, repeated passages, and mixture versus isolated-vocal input. This comparison tests the Thai-specific contribution rather than benchmarking every available model.
+Character or phoneme intervals can then be aggregated into syllables. Until a compatible Thai singing checkpoint and human reference boundaries exist, \system labels coarse results and does not represent their confidence as measured accuracy.
+
+\subsection{Reference Pitch and Transparent Scoring}
+
+The vocal stem is resampled to 22.05 kHz mono. pYIN estimates $f_0$ between C2 and C7 with a 2048-sample frame and 256-sample hop. Voiced frequency is converted to MIDI pitch
+\begin{equation}
+m(t)=69+12\log_2\left(f_0(t)/440\right).
+\end{equation}
+Each stored frame includes time, frequency, MIDI pitch, and voicing probability.
+
+During scoring, a microphone or client contour is matched to reference frames within a bounded time window. For jointly voiced frames, cents error and pitch similarity are
+\begin{align}
+e_c(t)&=100(m_{\mathrm{user}}(t)-m_{\mathrm{ref}}(t)),\\
+s_p(t)&=\exp(-|e_c(t)|/\sigma).
+\end{align}
+Pitch $P$ is the confidence-weighted mean of $s_p$. Rhythm $R$ is the F1 score of expected and observed voicing, while coverage $C$ is the fraction of expected voiced frames matched by confident user voicing. The displayed aggregate is
+\begin{equation}
+S=100(0.60P+0.25R+0.15C).
+\end{equation}
+All components remain visible, and the API labels the output \emph{reference similarity}.
+
+\section{Experimental Method}
+
+\subsection{Local Song Collection}
+
+The author supplied 15 MP3 recordings and one UTF-8 lyric file per recording for local research use. The evaluation scripts pair files by numeric identifier, use FFprobe to reject invalid audio, normalize and tokenize lyrics, and record corpus statistics. Full audio, lyrics, and derived stems are not redistributed. Table~\ref{tab:corpus} summarizes the corrected collection.
 
 \begin{table}[t]
-\caption{Planned Evaluation}
-\label{tab:evaluation}
+\caption{Local Thai-Song Evaluation Collection}
+\label{tab:corpus}
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{@{}p{0.17\columnwidth}p{0.28\columnwidth}p{0.37\columnwidth}@{}}
+\begin{tabular}{@{}lr@{}}
 \toprule
-Component & Question & Measures \\
+Property & Measured value \\
 \midrule
-Alignment & Are syllables displayed at the correct time? & Boundary MAE/median/P90; within 300/500 ms; skipped units \\
-Scoring & Does feedback respond to known errors? & Pitch/time-shift monotonicity; listener correlation \\
-Runtime & Is local use practical? & Per-stage RTF; median/P95 feedback latency; dropped frames \\
-Usability & Is the generated session understandable? & Readability, perceived sync, feedback usefulness \\
+Songs / decodable / lyric-usable & 15 / 15 / 15 \\
+Total duration & 4093.15 s (68.22 min) \\
+Duration, min / median / max & 209.26 / 274.39 / 317.28 s \\
+Non-empty lyric lines & 647 \\
+Tokenized lyric units & 12,541 \\
+Thai / non-Thai units & 12,472 / 69 \\
+Thai--English code-switched lines & 9 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Scoring Validation}
+The collection is useful for system feasibility but not yet an alignment test set. The lyric files contain line breaks, not timestamps, and no independent annotator marked vocal or syllable onsets. Consequently, proportional timing or ASR anchors cannot be evaluated against ground truth from these files alone.
 
-Controlled transformations first test whether scoring behaves monotonically. Reference or volunteer performances are shifted by $\pm100$ and $\pm200$ cents and delayed by 200 and 500 ms. Increasing pitch deviation should lower $P$, increasing delay should lower $R$, and added silence should lower $C$. A small study of approximately five participants singing two or three excerpts can then compare automatic scores with independent five-point ratings. Spearman correlation is reported only as preliminary evidence, not population-level validation.
+\subsection{Runtime Protocol}
 
-\subsection{Runtime and User Experience}
-
-Preparation is reported with real-time factor
+Experiments ran locally on a MacBook Air with an Apple M5 processor (10 CPU cores), 16 GB memory, macOS 26.5.2, Python 3.11.15, PyTorch 2.13.0, FFmpeg 8.1.1, Demucs 4.1.0, librosa 0.11.0, and PyThaiNLP 5.3.5. Audio was decoded to 44.1-kHz, 16-bit stereo PCM. Demucs \texttt{htdemucs} ran on CPU in two-stem mode with zero random shifts. pYIN processed the separated vocal using the parameters above. Wall time was measured with a monotonic clock, and real-time factor was
 \begin{equation}
-\mathrm{RTF}=\frac{\text{processing time}}{\text{audio duration}}.
+\mathrm{RTF}=\frac{\text{processing seconds}}{\text{audio seconds}}.
 \end{equation}
-Source separation, alignment, and pitch extraction are timed separately. Playback measurements include median and 95th-percentile microphone-to-feedback latency, dropped frames, memory, and compute environment. Participants complete a short questionnaire on lyric readability, synchronization, feedback usefulness, and overall usability. Table~\ref{tab:evaluation} summarizes the planned evidence.
+Per-song CSV and machine-readable JSON summaries are produced by the experiment scripts.
 
-\subsection{Reporting Plan}
+\subsection{Controlled Scoring Protocol}
 
-No results are fabricated in this draft. The completed paper should report per-song and aggregate alignment results, a mixture-versus-vocal and line-versus-syllable ablation, controlled scoring responses, runtime, and user feedback. Negative results remain useful: poor English-span timing motivates language-routed alignment, while failures after poor separation identify the limiting upstream component.
+The scoring experiment uses a deterministic 10-s contour at 20-ms intervals with alternating voiced and unvoiced regions. Seven conditions are evaluated: unchanged reference; $+100$ and $+200$ cents; delays of 200 and 500 ms; and 75\% and 50\% voiced coverage. The tolerance is $\sigma=100$ cents and the maximum frame-time difference is 40 ms. This test evaluates mathematical behavior, not correlation with human judgments.
 
-\subsection{Statistical Analysis and Annotation Reliability}
+\subsection{Software Verification Protocol}
 
-Because songs contain different numbers of syllables, aggregate boundary statistics can be dominated by long songs. The primary report therefore includes both micro-averaged results over boundaries and macro-averaged results giving equal weight to each song. Bootstrap confidence intervals are preferred to distributional assumptions for the small sample. Paired comparisons between baseline and proposed alignment use per-boundary absolute error, but inference is interpreted cautiously because adjacent boundaries within a phrase are not independent.
+In addition to the song experiment, automated tests verify the boundaries most likely to invalidate a local package. Thai text tests check normalization, line preservation, syllable production, and mixed-language tagging. Alignment tests check that dynamic-programming assignments never reverse lyric order. Pipeline tests inject deterministic audio metadata and require all five public artifacts plus a manifest carrying a degraded flag for stubs. The HTTP integration test submits a real generated WAV and Thai lyric through multipart FastAPI, waits for the background task, reads the completed manifest, and downloads aligned JSON. Scoring tests require 0-, 100-, and 200-cent conditions to be strictly ordered and require missing voiced frames to lower both rhythm and coverage. The suite is executed under the same Python 3.11 environment used for the audio experiment.
 
-For the subset annotated by two listeners, agreement is reported as median absolute boundary difference and the proportion of annotations within 100 and 200 ms. Model error near the level of human disagreement should not be interpreted as a meaningful practical difference. Qualitative error analysis classifies failures into separation artifact, repeated-section confusion, code-switching, G2P or segmentation error, ad-lib or lyric mismatch, and uncertain human boundary. This taxonomy indicates which module should be improved rather than treating every timestamp error as an alignment-model failure.
+\subsection{Required Alignment-Annotation Protocol}
 
-\subsection{Ablations and Success Criteria}
+The next experiment is specified here so that the absence of alignment results is actionable. Annotation should use the original mixture and separated vocal together. The primary mark is the audible onset of each displayed Thai syllable; line boundaries and uncertain or inaudible units are secondary fields. Sustained vowels retain one onset, while repeated lyric occurrences receive distinct identifiers. English spans remain separate units. At least 100--200 onsets should be selected across songs and across clean vocals, dense accompaniment, repeated choruses, sustained syllables, and code switching.
 
-Table~\ref{tab:ablations} defines a compact ablation matrix. Configuration A establishes whether separation helps alignment. Configuration B measures the effect of preserving supplied text while using coarse ASR anchors. Configuration C adds Thai syllable processing, and D adds G2P where the acoustic vocabulary is compatible. All configurations use identical songs, annotation boundaries, and normalization where applicable. Model selection and thresholds are fixed before final evaluation.
+A second native Thai annotator should independently mark at least 20\% of the sample. Agreement is reported as median absolute difference and proportions within 100 and 200 ms. Model evaluation then reports mean, median, and 90th-percentile absolute onset error, proportions within 300 and 500 ms, skipped units, and order violations. Both micro-averages over boundaries and macro-averages over songs are necessary because long songs otherwise dominate. The same onsets must be used for all ablations.
+
+Three configurations are sufficient for the short study: coarse ASR timestamps on the mixture; supplied-line anchoring on the Demucs vocal; and Thai CTC or phoneme alignment aggregated to supplied syllables. A system should be called syllable-accurate only if the third configuration is actually implemented and improves over the strongest baseline beyond annotator disagreement. Without that evidence, \system remains a feasibility pipeline with a defined research path.
+
+\section{Results}
+
+\subsection{Preparation Runtime and Pitch Availability}
+
+Table~\ref{tab:runtime} reports the complete 15-song batch. Separation required 1711.16 s and pitch extraction 1421.18 s. Including 9.25 s of decoding, the three measured stages required 3141.60 s, or aggregate RTF 0.768. This is faster than the 4093.15-s corpus duration, although the stages are executed before playback rather than streamed.
 
 \begin{table}[t]
-\caption{Alignment Ablation Configurations}
-\label{tab:ablations}
+\caption{Local Preparation Runtime over 15 Songs}
+\label{tab:runtime}
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}c p{0.22\columnwidth} p{0.25\columnwidth} p{0.29\columnwidth}@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-ID & Audio & Text unit & Alignment \\
+Stage & Median s & Total s & Median RTF & Mean RTF \\
 \midrule
-A & Original mixture & ASR line & Coarse ASR timestamp \\
-B & Vocal stem & Supplied line & Anchor-based line timing \\
-C & Vocal stem & Thai syllable & CTC forced alignment \\
-D & Vocal stem & Thai phoneme/syllable & G2P + CTC alignment \\
+FFmpeg decode & 0.62 & 9.25 & 0.0023 & 0.0022 \\
+Demucs separation & 115.61 & 1711.16 & 0.4264 & 0.4204 \\
+pYIN reference F0 & 97.14 & 1421.18 & 0.3399 & 0.3471 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The feasibility targets are declared before testing: median syllable onset error below 300 ms, at least 80\% of evaluated boundaries within 500 ms, no cumulative highlighting drift during playback, and median microphone-to-feedback latency below 100 ms on the stated computer. These are engineering targets, not established universal karaoke standards. The proposed method is considered beneficial only if it improves boundary accuracy over the strongest implemented baseline without an impractical increase in preparation time or manual corrections.
+Across the separated vocal stems, every pitch contour contained voiced frames. The median voiced-frame ratio was 79.42\%, with a range from 59.24\% to 90.40\%. Voiced ratio is not a quality score: leakage may create false voiced frames, while breathy or processed singing may be missed. It nevertheless verifies that the pitch stage returned non-empty reference evidence for every processed song.
 
-For scoring, controlled transformations must produce the expected ordering in every tested excerpt: unmodified reference above 100-cent shift above 200-cent shift for $P$, and unshifted timing above 200-ms delay above 500-ms delay for $R$. Failure of monotonicity triggers inspection of octave correction, voicing masks, and latency calibration before participant evaluation. Human correlation is secondary because the small study cannot establish a definitive perceptual scoring model.
+\begin{table*}[t]
+\caption{Per-Song Corpus and Audio-Stage Measurements}
+\label{tab:persong}
+\centering
+\scriptsize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & Duration (s) & Lyric lines & Lyric units & Demucs RTF & pYIN RTF & Voiced frames (\%) \\
+\midrule
+1  & 273.18 & 59 & 871  & 0.4264 & 0.4868 & 84.54 \\
+2  & 225.65 & 41 & 865  & 0.4281 & 0.3194 & 89.61 \\
+3  & 316.61 & 54 & 1508 & 0.4101 & 0.3246 & 88.91 \\
+4  & 316.82 & 34 & 964  & 0.3741 & 0.3378 & 68.45 \\
+5  & 265.03 & 48 & 710  & 0.3956 & 0.3217 & 90.40 \\
+6  & 304.92 & 38 & 765  & 0.3791 & 0.3399 & 79.42 \\
+7  & 312.84 & 45 & 717  & 0.4020 & 0.3404 & 69.93 \\
+8  & 243.82 & 47 & 753  & 0.4727 & 0.3392 & 82.79 \\
+9  & 293.62 & 73 & 1338 & 0.4114 & 0.3261 & 80.93 \\
+10 & 243.05 & 39 & 783  & 0.4537 & 0.3282 & 73.65 \\
+11 & 274.39 & 35 & 695  & 0.4020 & 0.3540 & 75.33 \\
+12 & 212.35 & 31 & 578  & 0.4497 & 0.3406 & 74.40 \\
+13 & 317.28 & 19 & 382  & 0.4264 & 0.3501 & 59.24 \\
+14 & 284.33 & 39 & 877  & 0.4416 & 0.3492 & 75.96 \\
+15 & 209.26 & 45 & 735  & 0.4328 & 0.3484 & 84.22 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\section{Legal, Ethical, and Technical Limitations}
+The per-song table prevents aggregate runtime from concealing failures or unusually expensive tracks. It also shows why lyric count cannot be inferred from duration: the longest recording (ID 13) has only 19 supplied lyric lines, whereas ID 9 contains 73 lines in a shorter recording. Runtime conclusions use both total wall time and per-song RTF rather than only an average duration.
 
-Local processing reduces disclosure of recordings and avoids a centralized catalog, but does not create copyright permission. Thai guidance describes limited circumstances involving noncommercial research, education, and personal or family benefit, subject to applicable conditions \cite{boiCopyright}. Applicability to a recording, lyrics, extracted stems, public performance, or distribution depends on the facts and should not be assumed by the software.
+\subsection{Controlled Reference-Similarity Behavior}
 
-\system will require users to supply files and confirm authorization. It will not download media, bypass technological protection measures, or upload generated stems. Exports will warn that sharing, public performance, or commercial use may require permission. Source code can be open-sourced, but demonstration assets should be original, public-domain, or expressly licensed.
+Table~\ref{tab:score} shows the controlled results. Pitch similarity followed the equation exactly: 100-cent and 200-cent errors reduced $P$ to $e^{-1}=36.79$ and $e^{-2}=13.53$. Since voicing timing and coverage were unchanged, their component scores remained 100.00. Delay reduced voiced-region agreement monotonically, and removed voiced frames reduced coverage monotonically. Thus the implementation passes the declared behavioral checks, although it is not yet perceptually calibrated.
 
-Microphone audio should be processed in memory. Retaining recordings or pitch contours for research requires consent and a deletion policy. Scores must not be represented as objective measures of talent, health, identity, or employability.
+\begin{table}[t]
+\caption{Controlled Reference-Similarity Results}
+\label{tab:score}
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Condition & Pitch & Rhythm & Coverage & Overall \\
+\midrule
+Unchanged & 100.00 & 100.00 & 100.00 & 100.00 \\
+$+100$ cents & 36.79 & 100.00 & 100.00 & 62.07 \\
+$+200$ cents & 13.53 & 100.00 & 100.00 & 48.12 \\
+200-ms delay & 100.00 & 83.53 & 83.67 & 93.43 \\
+500-ms delay & 100.00 & 58.80 & 59.00 & 83.55 \\
+75\% coverage & 100.00 & 85.71 & 75.00 & 92.68 \\
+50\% coverage & 100.00 & 66.67 & 50.00 & 84.17 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Privacy and Security Threat Model}
+\subsection{Pipeline and API Verification}
 
-The local-first claim is defined operationally: imported audio, lyrics, separated stems, microphone frames, and derived contours remain on the selected device unless the user explicitly exports them. The application should make no network request during analysis after models are installed. A diagnostic mode can record local logs, but filenames and lyric contents should be redacted by default. Model downloads must use pinned sources and checksums to reduce supply-chain risk.
+All eight automated tests passed. Table~\ref{tab:verification} relates each verified property to its practical failure consequence. The tests do not evaluate neural accuracy, but they establish that the measured model outputs travel through the intended local interface without being silently replaced by stubs or incomplete files. In particular, manifests distinguish production adapters from development adapters, paths prevent artifact traversal outside a job directory, and a server restart cannot leave an old job falsely marked as running.
 
-Generated packages are sensitive even without the original mixture because a vocal stem may reveal a commercially valuable performance and a microphone recording may identify a participant. Package directories should inherit user-only permissions where supported, and deletion must remove cached intermediate stems as well as the visible export. An open-source release should document every storage location. If future versions offer cloud acceleration or sharing, those features require a separate consent flow, transport encryption, retention policy, and copyright review; they are outside the security boundary evaluated here.
+\begin{table}[t]
+\caption{Automated Backend Verification}
+\label{tab:verification}
+\centering
+\scriptsize
+\begin{tabular}{@{}p{0.28\columnwidth}p{0.22\columnwidth}p{0.39\columnwidth}@{}}
+\toprule
+Test area & Result & Verified behavior \\
+\midrule
+Thai lyrics & Pass & Lines, units, language tags \\
+Monotonic alignment & Pass & No reversed lyric assignment \\
+Staged package & Pass & Artifacts, warnings, manifest \\
+FastAPI upload & Pass & End-to-end local job/download \\
+Scoring invariants & Pass & Ordered pitch and coverage errors \\
+\midrule
+Total & 8/8 pass & No failed automated test \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Technically, the system inherits upstream errors. Separation can retain vocals or remove accompaniment. Thai G2P may disagree with artistic pronunciation, dialects, and loanwords. Alignment may confuse repeats, ad-libs, or backing vocals. Pitch tracking may fail on breathy, growled, polyphonic, or processed vocals. Room echo and speaker leakage can corrupt microphone estimates. A participant may also produce a musically valid performance in another octave or with intentional ornamentation; this reinforces the decision to report reference similarity and component scores.
+An important operational distinction is that the HTTP integration test uses development adapters to keep continuous testing deterministic, whereas the reported song runtimes use the real Demucs and pYIN adapters. Capability metadata and the manifest make this distinction observable. Therefore, passing the API test proves orchestration and packaging, while the audio experiment separately proves that the production audio models execute on the target machine.
 
-The proposed sample is a feasibility study, not evidence of generalization across Thai music, dialects, ages, microphones, and acoustic environments. Manual correction remains necessary when confidence is low. Automatic transcription, dialect adaptation, learned perceptual scoring, and mobile optimization are future work rather than minimum claims.
+\subsection{What the Experiment Does Not Establish}
 
-\subsection{Threats to Validity}
+The run verifies ingestion, separation, Thai text processing, reference-pitch extraction, package generation, and scoring invariants. It does not establish that generated lyric boundaries are correct. Reporting boundary mean absolute error, median, 90th percentile, or proportions within 300 and 500 ms would require manually annotated onsets $g_i$ and predictions $\hat g_i$, with $E_i=|\hat g_i-g_i|$. Neither plain lyric lines nor proportional timestamps can serve as $g_i$.
 
-\emph{Construct validity} is limited because boundary error does not completely represent karaoke usability, and similarity to one professional recording does not represent singing quality. The user study therefore reports perceived synchronization and separate score dimensions. \emph{Internal validity} may be affected by inaccurate manual boundaries, separation quality, microphone latency, and participant familiarity with each song. Double annotation, calibration, fixed excerpts, and per-stage diagnostics reduce these effects. \emph{External validity} is constrained by the small authorized corpus and hardware configuration. Results should not be generalized to all Thai genres, regional languages, live bands, or low-quality recordings. \emph{Conclusion validity} is limited by few songs and participants; effect sizes and uncertainty intervals are more appropriate than strong significance claims.
+A defensible next alignment experiment should annotate at least 100--200 syllable onsets across repeated, sustained, and code-switched regions, double-annotate a subset, and compare: (A) coarse ASR lines on the mixture; (B) supplied lines anchored on the vocal stem; and (C) Thai CTC/phoneme alignment aggregated to syllables. This is deliberately reported as future evaluation rather than a completed result.
 
-Reproducibility also requires care. Pretrained checkpoints can change while retaining similar names, and decoding libraries can alter timestamps. The release should pin dependency versions, record checkpoint hashes, publish the normalization and alignment code, and provide an evaluation script. Where commercial audio cannot be shared, the project should release annotation schemas, synthetic fixtures, and instructions for users to reproduce experiments with their own authorized files.
+\section{Discussion and Limitations}
 
-\section{Conclusion and Future Work}
+\subsection{Answers to the Research Questions}
 
-This paper proposed \system, a local-first framework that transforms user-authorized recordings and supplied Thai lyrics into interactive karaoke. It combines established separation and pitch models with Thai-specific text representation and forced alignment. Its research contribution is not generic MP3-to-karaoke conversion, which existing tools demonstrate, but the design and evaluation of syllable-level Thai synchronization within a complete local workflow. Separating one-time preparation from real-time playback permits computationally demanding processing while maintaining responsive lyric rendering and microphone feedback.
+For \textbf{RQ1}, all corrected files passed validation, Thai text processing, and local audio preparation. The measured production audio stages completed at aggregate RTF 0.768; median per-song RTF was 0.4264 for Demucs and 0.3399 for pYIN. The dominant CPU stages are therefore model inference rather than decoding or lyric normalization. For \textbf{RQ2}, every controlled condition had the expected order: larger pitch shifts lowered pitch and overall similarity, larger delays lowered rhythm, and reduced singing lowered coverage. For \textbf{RQ3}, the current collection lacks timestamp annotations, so no syllable-boundary accuracy conclusion is justified. This negative boundary is useful: it prevents a functioning application from being mistaken for a validated alignment contribution.
 
-The minimum study evaluates timing error, controlled score behavior, runtime, and preliminary usability without claiming universal singing quality. Future work may investigate automatic sung-lyric transcription, regional Thai and code-switching, confidence-guided manual correction, singer-adaptive key selection, learned perceptual assessment, and efficient mobile deployment.
+\subsection{Technical and Construct Limitations}
+
+Demucs can retain vocals in accompaniment or remove instruments with vocal-like spectra. pYIN can fail on breathy, growled, polyphonic, or heavily processed vocals. ASR anchoring can confuse repeated choruses, backing vocals, ad-libs, and English spans. Syllable tokenization may disagree with artistic pronunciation. These errors propagate, so review and correction remain necessary.
+
+The controlled scorer proves monotonic response, not validity as a measure of singing quality. It uses one synthetic contour, fixed weights, no microphone, no latency, and no participant ratings. Valid performances may differ in octave, key, ornamentation, or phrasing. A future study should calibrate latency, collect consented performances, report component scores, and compare them cautiously with independent listener ratings.
+
+The collection contains only 15 songs selected by one researcher. It does not establish generalization across Thai genres, dialects, singer demographics, recording qualities, or regional languages. Corpus-level voiced ratio does not measure separation quality without clean source references. Runtime results apply to the stated M5 CPU configuration and zero-shift Demucs setting.
+
+\subsection{Remaining Audio-Quality and Live Evaluation}
+
+This experiment measures whether the real models execute and how long they take; it does not measure stem fidelity. Signal-to-distortion, interference, and artifact ratios require isolated clean sources that are unavailable for mastered commercial recordings. A feasible short study should therefore combine blinded listening with targeted diagnostics. Listeners can compare the mixture, vocal, and accompaniment for residual lead vocal, missing instruments, musical noise, and overall karaoke usefulness. Pitch availability should be inspected alongside audio because a high voiced ratio can indicate either a clear vocal or pitched accompaniment leakage. Reporting both prevents an easy-to-track but poorly separated stem from being described as successful.
+
+The scoring API also begins after microphone pitch has been extracted. No microphone, room, speaker leakage, or device latency was included in the synthetic test. A complete live experiment must capture short overlapping frames, reject silence, timestamp frames against the audio playback clock, and calibrate acoustic-loop delay. Median and 95th-percentile microphone-to-feedback latency, missed deadlines, and analyzed coverage should be reported on the target device. Pause, seek, tempo changes, and key shifts must reset or transform the comparison window so old frames are never scored against a new playback position.
+
+Finally, perceptual usefulness requires people rather than controlled transforms. With consent, approximately five participants could sing two or three short excerpts using headphones. The interface should display pitch, rhythm, and coverage separately; participants and independent listeners can rate synchronization and feedback usefulness on fixed scales. With such a small sample, distributions and individual cases are more informative than strong population claims. Correlation with listener ratings would be preliminary evidence only. Until this audio and participant work is completed, the paper claims a behaviorally verified scoring function and offline pipeline, not validated real-time singing pedagogy.
+
+\subsection{Rights, Privacy, and Reproducibility}
+
+Local processing reduces disclosure but does not grant copyright permission. Users must have authority to process the recording and lyrics; generated stems should not be redistributed merely because they were created locally. The service requires user-supplied files and an authorization confirmation, performs no downloading or access-control bypass, and stores outputs under a local data directory. Microphone audio should be processed in memory unless a participant explicitly consents to retention.
+
+Reproducibility artifacts include the backend source, pinned dependency ranges, tests, corpus-audit script, full audio-stage benchmark, controlled-scoring script, per-song CSV files, and JSON summaries. Commercial audio and complete lyrics remain outside the research release. A public alignment dataset would require permission-clean audio or separately distributable annotations and clear instructions for reconstructing experiments from authorized local copies.
+
+\section{Conclusion}
+
+\system demonstrates a working local-first architecture for preparing Thai karaoke packages from authorized recordings and supplied lyrics. In a corrected 15-song collection, the implementation processed 68.22 minutes of audio and 12,541 lyric units, generated vocal and accompaniment stems, extracted reference pitch, and produced deterministic similarity scores. Controlled transformations gave the required monotonic behavior. The measured production audio stages completed at aggregate RTF 0.768 on the stated M5 CPU, supporting preparation before playback rather than live separation.
+
+The study also identifies the line between implementation evidence and alignment evidence. Plain lyric files are insufficient to measure synchronization accuracy, so this paper makes no fabricated boundary claim. The next research milestone is a small, permission-aware set of manually verified Thai syllable timestamps and a comparison of coarse ASR, vocal-stem anchoring, and Thai singing-specific forced alignment. That experiment, rather than a larger generic benchmark, would provide the strongest contribution achievable within a short research schedule.
 
 \begin{thebibliography}{99}
 \bibitem{defossez2021demucs} A. D\'efossez, N. Usunier, L. Bottou, and F. Bach, ``Music source separation in the waveform domain,'' \emph{Trans. Int. Soc. Music Information Retrieval}, vol. 4, no. 1, pp. 169--190, 2021.
@@ -331,12 +376,6 @@ The minimum study evaluates timing error, controlled score behavior, runtime, an
 \bibitem{muller2007dtw} M. M\"uller, \emph{Information Retrieval for Music and Motion}. Berlin, Germany: Springer, 2007.
 
 \bibitem{molina2012singing} E. Molina, ``Automatic scoring of singing voice based on melodic similarity measures,'' M.S. thesis, Universitat Pompeu Fabra, Barcelona, Spain, 2012.
-
-\bibitem{larrouy2013accuracy} P. Larrouy-Maestri, Y. L\'ev\^eque, D. Sch\"on, A. Giovanni, and D. Morsomme, ``The evaluation of singing voice accuracy: A comparison between subjective and objective methods,'' \emph{J. Voice}, vol. 27, no. 2, pp. 259.e1--259.e5, 2013.
-
-\bibitem{nightingale2026} Nightingale Project, ``Lyrics, transcription, and pitch scoring documentation,'' 2026. [Online]. Available: \url{https://nightingale.cafe/docs/lyrics}
-
-\bibitem{boiCopyright} Thailand Board of Investment, ``Copyright.'' [Online]. Available: \url{https://www.boi.go.th/un/copyright}. Accessed: Aug. 2, 2026.
 \end{thebibliography}
 
 \end{document}

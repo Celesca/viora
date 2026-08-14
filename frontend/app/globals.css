@@ -430,3 +430,129 @@ button {
     font-size: 38px;
   }
 }
+
+/* ---------- annotator ---------- */
+
+.nav-link,
+.back {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-link:hover,
+.back:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+}
+
+.annotator {
+  width: 100%;
+  max-width: 960px;
+}
+
+.annotator-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.current-syl {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.player {
+  width: 100%;
+}
+
+.wave {
+  width: 100%;
+  height: 140px;
+  border-radius: 10px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.annotator-lines {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.line-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.syllables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.syl-chip {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.syl-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.syl-chip.marked {
+  background: #fff3cd;
+  color: #8a6100;
+}
+
+.annotator-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.annotator-actions button {
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--foreground);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.annotator-actions button:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.annotator-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.export {
+  background: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  overflow: auto;
+  max-height: 240px;
+}

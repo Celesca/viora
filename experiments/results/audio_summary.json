@@ -1,0 +1,41 @@
+{
+  "songs": 15,
+  "model": "htdemucs",
+  "device": "cpu",
+  "demucs_shifts": 0,
+  "separation_seconds": {
+    "mean": 114.0776,
+    "median": 115.6085,
+    "minimum": 90.5557,
+    "maximum": 135.3034,
+    "total": 1711.1633
+  },
+  "separation_rtf": {
+    "mean": 0.4204,
+    "median": 0.4264,
+    "minimum": 0.3741,
+    "maximum": 0.4727,
+    "total": 6.3056
+  },
+  "pitch_seconds": {
+    "mean": 94.7453,
+    "median": 97.135,
+    "minimum": 72.0753,
+    "maximum": 132.9762,
+    "total": 1421.1802
+  },
+  "pitch_rtf": {
+    "mean": 0.3471,
+    "median": 0.3399,
+    "minimum": 0.3194,
+    "maximum": 0.4868,
+    "total": 5.2063
+  },
+  "voiced_ratio": {
+    "mean": 0.7852,
+    "median": 0.7942,
+    "minimum": 0.5924,
+    "maximum": 0.904,
+    "total": 11.7778
+  }
+}
