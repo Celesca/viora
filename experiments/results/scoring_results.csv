@@ -1,0 +1,8 @@
+condition,pitch,rhythm,coverage,overall,jointly_voiced_frames,expected_voiced_frames,analyzed_reference_frames,mean_absolute_cents_error,label
+reference,100.0,100.0,100.0,100.0,300,300,500,0.0,reference_similarity
+pitch_100_cents,36.79,100.0,100.0,62.07,300,300,500,100.0,reference_similarity
+pitch_200_cents,13.53,100.0,100.0,48.12,300,300,500,200.0,reference_similarity
+delay_200_ms,100.0,83.53,83.67,93.43,251,300,500,0.0,reference_similarity
+delay_500_ms,100.0,58.8,59.0,83.55,177,300,500,0.0,reference_similarity
+coverage_75_percent,100.0,85.71,75.0,92.68,225,300,500,0.0,reference_similarity
+coverage_50_percent,100.0,66.67,50.0,84.17,150,300,500,0.0,reference_similarity

@@ -1,0 +1,59 @@
+{
+  "created_at": "2026-08-14T14:03:17+0700",
+  "songs_directory": "/Users/celesca/Desktop/VIORA/songs",
+  "environment": {
+    "python": "3.11.15",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "ffmpeg": "ffmpeg version 8.1.1 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "audio_files": 15,
+  "lyrics_files": 15,
+  "usable_lyrics": 15,
+  "empty_lyrics_song_ids": [],
+  "decodable_audio": 15,
+  "invalid_audio_song_ids": [],
+  "paired_usable_songs": 15,
+  "duration_seconds": {
+    "count": 15,
+    "mean": 272.8764,
+    "median": 274.392,
+    "minimum": 209.256,
+    "maximum": 317.28,
+    "total": 4093.1463
+  },
+  "decode_seconds": {
+    "count": 15,
+    "mean": 0.6168,
+    "median": 0.6187,
+    "minimum": 0.4084,
+    "maximum": 0.789,
+    "total": 9.2515
+  },
+  "decode_rtf": {
+    "count": 15,
+    "mean": 0.0022,
+    "median": 0.0023,
+    "minimum": 0.0019,
+    "maximum": 0.0026,
+    "total": 0.0337
+  },
+  "lyric_lines": {
+    "count": 15,
+    "mean": 43.1333,
+    "median": 41.0,
+    "minimum": 19.0,
+    "maximum": 73.0,
+    "total": 647.0
+  },
+  "lyric_units": {
+    "count": 15,
+    "mean": 836.0667,
+    "median": 765.0,
+    "minimum": 382.0,
+    "maximum": 1508.0,
+    "total": 12541.0
+  },
+  "total_thai_units": 12472,
+  "total_non_thai_units": 69,
+  "total_code_switched_lines": 9
+}

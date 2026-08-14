@@ -1,0 +1,16 @@
+song_id,audio_file,lyrics_file,audio_present,audio_decodable,audio_error,lyrics_present,lyrics_usable,lyric_lines,lyric_units,thai_units,non_thai_units,code_switched_lines,duration_seconds,source_sample_rate,source_channels,decoded_sample_rate,decode_seconds,decode_rtf
+1,1_ไม่มีวันไหนที่ไม่คิดถึง.mp3,1_ไม่มีวันไหนที่ไม่คิดถึง.md,True,True,,True,True,59,871,871,0,0,273.1828,44100,2,44100,0.5899,0.002159
+2,2_ย้าย่ายะ.mp3,2_ย้าย่ายะ.md,True,True,,True,True,41,865,865,0,0,225.6515,44100,2,44100,0.4425,0.001961
+3,3_ภวังค์จิต.mp3,3_ภวังค์จิต.md,True,True,,True,True,54,1508,1508,0,0,316.608,48000,2,44100,0.7327,0.002314
+4,4_yoursever.mp3,4_yoursever.md,True,True,,True,True,34,964,964,0,0,316.824,48000,2,44100,0.7704,0.002432
+5,5_ดาวนำทาง.mp3,5_ดาวนำทาง.md,True,True,,True,True,48,710,710,0,0,265.032,48000,2,44100,0.678,0.002558
+6,6_april.mp3,6_april.md,True,True,,True,True,38,765,765,0,0,304.92,48000,2,44100,0.789,0.002587
+7,7_ดึงดัน.mp3,7_ดึงดัน.md,True,True,,True,True,45,717,717,0,0,312.84,48000,2,44100,0.7509,0.0024
+8,8_ใจเป็นาย.mp3,8_ใจเป็นนาย.md,True,True,,True,True,47,753,746,7,1,243.816,48000,2,44100,0.5641,0.002314
+9,9_สถานีปลายทาง.mp3,9_สถานีปลายทาง.md,True,True,,True,True,73,1338,1337,1,1,293.616,48000,2,44100,0.7165,0.00244
+10,10_ต่อจากนี้.mp3,10_ต่อจากนี้.md,True,True,,True,True,39,783,762,21,0,243.048,48000,2,44100,0.5733,0.002359
+11,11_ครึ่งแรก.mp3,11_ครึ่งแรก.md,True,True,,True,True,35,695,695,0,0,274.392,48000,2,44100,0.6237,0.002273
+12,12_จาก.mp3,12_จาก.md,True,True,,True,True,31,578,578,0,0,212.352,48000,2,44100,0.45,0.002119
+13,13_just.mp3,13_just.md,True,True,,True,True,19,382,382,0,0,317.28,48000,2,44100,0.6187,0.00195
+14,14_คิดถึงไปก่อน.mp3,14_คิดถึงไปก่อน.md,True,True,,True,True,39,877,877,0,0,284.328,48000,2,44100,0.5434,0.001911
+15,15_sunset.mp3,15_sunset.md,True,True,,True,True,45,735,695,40,7,209.256,48000,2,44100,0.4084,0.001952
